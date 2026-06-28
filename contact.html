@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Контакты — TorqueIT</title>
+  
+  <style>
+    .map-placeholder {
+      height: 280px;
+      background: var(--card-mid);
+      border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+      border: 1px solid var(--border);
+      margin-top: 32px;
+      font-size: 40px;
+    }
+    .map-placeholder p { font-size: 14px; color: var(--gray); }
+    .faq-list { display: flex; flex-direction: column; gap: 16px; margin-top: 64px; }
+    .faq-item {
+      background: var(--card-dark);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .faq-q {
+      padding: 20px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer;
+      font-weight: 600; font-size: 16px;
+      gap: 16px;
+    }
+    .faq-icon { font-size: 18px; transition: transform 0.3s; flex-shrink:0; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+    .faq-a {
+      padding: 0 24px;
+      max-height: 0; overflow: hidden;
+      font-size: 14px; color: var(--gray-light); line-height: 1.7;
+      transition: max-height 0.35s ease, padding 0.3s;
+    }
+    .faq-item.open .faq-a { max-height: 200px; padding: 0 24px 20px; }
+    .progress-bar { height: 4px; background: var(--card-mid); border-radius: 2px; overflow: hidden; margin-top:8px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--acid)); border-radius: 2px; transition: width 0.3s; }
+  </style>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+/* ===== TOKENS ===== */
+:root {
+  --blue: #1A1AFF;
+  --blue-light: #4444FF;
+  --acid: #C8FF00;
+  --acid-dim: #A8D900;
+  --navy: #0A0A1A;
+  --card-dark: #111130;
+  --card-mid: #1A1A3E;
+  --white: #FFFFFF;
+  --gray: #8888AA;
+  --gray-light: #CCCCDD;
+  --border: rgba(255,255,255,0.08);
+  --radius: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 100px;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+
+/* ===== RESET ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-display);
+  background: var(--navy);
+  color: var(--white);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+ul { list-style: none; }
+input, textarea, select, button { font-family: inherit; }
+
+/* ===== LAYOUT ===== */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.section { padding: 100px 0; }
+.section--sm { padding: 60px 0; }
+
+/* ===== TYPOGRAPHY ===== */
+.display-xl {
+  font-size: clamp(52px, 7vw, 96px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -2px;
+}
+.display-lg {
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -1.5px;
+}
+.display-md {
+  font-size: clamp(24px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+.body-lg { font-size: 18px; line-height: 1.7; color: var(--gray-light); }
+.body-md { font-size: 16px; line-height: 1.6; color: var(--gray-light); }
+.label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gray);
+}
+.accent { color: var(--acid); }
+.accent-blue { color: var(--blue-light); }
+
+/* ===== NAVBAR ===== */
+.navbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 20px 0;
+  transition: background 0.3s, backdrop-filter 0.3s;
+}
+.navbar.scrolled {
+  background: rgba(10,10,26,0.9);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.navbar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+.logo {
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logo-mark {
+  width: 32px; height: 32px;
+  background: var(--blue);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+}
+.logo-mark span { color: var(--acid); }
+.nav-links {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+}
+.nav-links a {
+  font-size: 15px;
+  color: var(--gray-light);
+  transition: color 0.2s;
+  position: relative;
+}
+.nav-links a:hover, .nav-links a.active { color: var(--white); }
+.nav-links a.active::after {
+  content: '';
+  position: absolute;
+  bottom: -4px; left: 0; right: 0;
+  height: 2px;
+  background: var(--acid);
+  border-radius: 2px;
+}
+.nav-cta { margin-left: 8px; }
+.hamburger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  padding: 4px;
+}
+.hamburger span {
+  display: block; width: 24px; height: 2px;
+  background: var(--white);
+  transition: transform 0.3s;
+  border-radius: 2px;
+}
+.mobile-menu {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--navy);
+  z-index: 99;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+.mobile-menu.open { display: flex; }
+.mobile-menu a { font-size: 32px; font-weight: 700; }
+.mobile-menu-close {
+  position: absolute;
+  top: 24px; right: 24px;
+  background: none;
+  border: none;
+  color: var(--white);
+  font-size: 32px;
+  cursor: pointer;
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 15px;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  white-space: nowrap;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn--primary {
+  background: var(--acid);
+  color: var(--navy);
+  box-shadow: 0 0 0 0 rgba(200,255,0,0);
+}
+.btn--primary:hover { box-shadow: 0 8px 32px rgba(200,255,0,0.35); }
+.btn--blue {
+  background: var(--blue);
+  color: var(--white);
+}
+.btn--blue:hover { background: var(--blue-light); box-shadow: 0 8px 32px rgba(26,26,255,0.4); }
+.btn--outline {
+  background: transparent;
+  color: var(--white);
+  border: 1.5px solid var(--border);
+}
+.btn--outline:hover { border-color: rgba(255,255,255,0.3); background: var(--card-dark); }
+.btn--sm { padding: 10px 20px; font-size: 13px; }
+.btn--lg { padding: 18px 36px; font-size: 17px; }
+.btn svg { flex-shrink: 0; }
+
+/* ===== BADGE / TAG ===== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.badge--blue { background: rgba(26,26,255,0.2); color: #8888FF; border: 1px solid rgba(26,26,255,0.3); }
+.badge--acid { background: rgba(200,255,0,0.15); color: var(--acid); border: 1px solid rgba(200,255,0,0.25); }
+.badge--gray { background: rgba(255,255,255,0.07); color: var(--gray-light); border: 1px solid var(--border); }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--card-dark);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: border-color 0.25s, transform 0.25s;
+}
+.card:hover { border-color: rgba(255,255,255,0.18); transform: translateY(-4px); }
+.card--blue { background: var(--blue); border-color: var(--blue); }
+.card--acid { background: var(--acid); color: var(--navy); border-color: var(--acid); }
+
+/* ===== GRID LAYOUTS ===== */
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
+
+/* ===== DIVIDER ===== */
+.divider { height: 1px; background: var(--border); }
+.divider--acid { background: linear-gradient(90deg, transparent, var(--acid), transparent); height: 2px; }
+
+/* ===== TICKER ===== */
+.ticker-wrap {
+  overflow: hidden;
+  background: var(--blue);
+  padding: 14px 0;
+}
+.ticker-inner {
+  display: flex;
+  gap: 48px;
+  width: max-content;
+  animation: ticker 30s linear infinite;
+}
+.ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.ticker-dot { width: 6px; height: 6px; background: var(--acid); border-radius: 50%; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* ===== SECTION HEADER ===== */
+.section-header { margin-bottom: 64px; }
+.section-header--center { text-align: center; }
+.section-header .label { margin-bottom: 16px; }
+.section-header h2 { margin-bottom: 20px; }
+.section-header p { max-width: 560px; }
+.section-header--center p { margin: 0 auto; }
+
+/* ===== STATS ROW ===== */
+.stats-row {
+  display: flex;
+  gap: 48px;
+  flex-wrap: wrap;
+}
+.stat-number {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -2px;
+}
+.stat-label { font-size: 14px; color: var(--gray); margin-top: 4px; }
+
+/* ===== HERO SECTION ===== */
+.hero {
+  padding: 160px 0 100px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 60% 40%, rgba(26,26,255,0.2) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 30%, transparent 100%);
+  pointer-events: none;
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 440px;
+  gap: 64px;
+  align-items: center;
+}
+.hero-label { margin-bottom: 24px; }
+.hero-title { margin-bottom: 28px; }
+.hero-title .line-accent {
+  display: block;
+  color: var(--acid);
+}
+.hero-desc { margin-bottom: 40px; max-width: 480px; }
+.hero-actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.hero-stats { margin-top: 56px; }
+.hero-visual {
+  position: relative;
+}
+.hero-card-main {
+  background: var(--card-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+}
+.hero-card-main .card-top {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 24px;
+}
+.hero-card-tag {
+  font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--acid);
+  background: rgba(200,255,0,0.1);
+  padding: 6px 12px; border-radius: var(--radius-pill);
+}
+.hero-card-num {
+  font-family: var(--font-mono);
+  font-size: 48px; font-weight: 700;
+  color: var(--white); letter-spacing: -2px;
+}
+.hero-card-label { font-size: 14px; color: var(--gray); }
+.hero-bar {
+  height: 6px;
+  background: var(--card-mid);
+  border-radius: 3px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+.hero-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--acid));
+  border-radius: 3px;
+  width: 0;
+  animation: fillBar 1.5s ease forwards 0.5s;
+}
+@keyframes fillBar { to { width: var(--w); } }
+.hero-card-row { display: flex; gap: 16px; margin-top: 16px; }
+.hero-mini-card {
+  flex: 1;
+  background: var(--card-mid);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.hero-mini-num { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+.hero-mini-label { font-size: 12px; color: var(--gray); margin-top: 2px; }
+.floating-badge {
+  position: absolute;
+  background: var(--acid);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  animation: float 3s ease-in-out infinite;
+}
+.floating-badge:nth-child(1) { top: -16px; right: 24px; animation-delay: 0s; }
+.floating-badge:nth-child(2) { bottom: 24px; left: -16px; animation-delay: 1.5s; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* ===== SERVICES ===== */
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.service-card {
+  padding: 40px 32px;
+  position: relative;
+  cursor: default;
+}
+.service-icon {
+  width: 56px; height: 56px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  margin-bottom: 24px;
+  background: rgba(26,26,255,0.2);
+}
+.service-card--accent .service-icon { background: rgba(200,255,0,0.15); }
+.service-card--blue { background: var(--blue); }
+.service-card--blue .service-icon { background: rgba(255,255,255,0.15); }
+.service-card h3 { font-size: 22px; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.5px; }
+.service-card p { font-size: 15px; color: var(--gray-light); line-height: 1.6; }
+.service-card--blue p { color: rgba(255,255,255,0.75); }
+.service-arrow {
+  position: absolute;
+  bottom: 32px; right: 32px;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s, transform 0.2s;
+}
+.service-card:hover .service-arrow { background: var(--acid); color: var(--navy); transform: translate(3px, -3px); }
+
+/* ===== BLOG CARDS ===== */
+.blog-card { cursor: pointer; }
+.blog-card-img {
+  aspect-ratio: 16/10;
+  background: var(--card-mid);
+  border-radius: var(--radius) var(--radius) 0 0;
+  overflow: hidden;
+  position: relative;
+}
+.blog-card-img-placeholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48px;
+}
+.blog-card-body { padding: 28px; }
+.blog-card-meta {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 14px;
+}
+.blog-card h3 { font-size: 20px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.3px; line-height: 1.25; }
+.blog-card p { font-size: 14px; color: var(--gray); line-height: 1.6; margin-bottom: 20px; }
+.blog-card-footer {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px; color: var(--gray);
+}
+.blog-card-read-more {
+  color: var(--acid); font-weight: 600; font-size: 13px;
+  display: flex; align-items: center; gap: 4px;
+  transition: gap 0.2s;
+}
+.blog-card:hover .blog-card-read-more { gap: 8px; }
+
+/* ===== VACANCIES ===== */
+.vacancies-filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+  align-items: center;
+}
+.filter-btn {
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 500;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--gray-light);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.filter-btn:hover { border-color: rgba(255,255,255,0.25); color: var(--white); }
+.filter-btn.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.filter-search {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--card-dark);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 10px 20px;
+  flex: 1; max-width: 320px;
+  transition: border-color 0.2s;
+}
+.filter-search:focus-within { border-color: rgba(255,255,255,0.3); }
+.filter-search input { background: none; border: none; color: var(--white); outline: none; font-size: 14px; width: 100%; }
+.filter-search input::placeholder { color: var(--gray); }
+.vacancy-card {
+  padding: 32px;
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.vacancy-card:hover { background: var(--card-mid); border-color: rgba(255,255,255,0.15); }
+.vacancy-logo {
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  background: var(--card-mid);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.vacancy-body { flex: 1; min-width: 0; }
+.vacancy-title-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 8px; flex-wrap: wrap;
+}
+.vacancy-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+.vacancy-meta {
+  display: flex; gap: 20px; flex-wrap: wrap;
+  margin-top: 10px;
+}
+.vacancy-meta-item {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--gray);
+}
+.vacancy-salary { font-weight: 700; font-size: 20px; letter-spacing: -0.5px; white-space: nowrap; }
+.vacancy-salary span { color: var(--acid); }
+.vacancy-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.no-results {
+  text-align: center; padding: 80px 0;
+  color: var(--gray);
+}
+.no-results-icon { font-size: 48px; margin-bottom: 16px; }
+
+/* ===== CONTACT FORM ===== */
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: start;
+}
+.contact-info h2 { margin-bottom: 20px; }
+.contact-info p { margin-bottom: 40px; }
+.contact-links { display: flex; flex-direction: column; gap: 20px; }
+.contact-link-item {
+  display: flex; align-items: center; gap: 16px;
+  padding: 20px 24px;
+  background: var(--card-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.2s;
+}
+.contact-link-item:hover { border-color: rgba(255,255,255,0.2); }
+.contact-link-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  background: rgba(26,26,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.contact-link-label { font-size: 12px; color: var(--gray); margin-bottom: 2px; }
+.contact-link-value { font-weight: 600; font-size: 15px; }
+.form-card {
+  background: var(--card-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+}
+.form-card h3 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+.form-card > p { font-size: 14px; color: var(--gray); margin-bottom: 32px; }
+.form-group { margin-bottom: 20px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-light);
+  margin-bottom: 8px;
+}
+.form-input {
+  width: 100%;
+  background: var(--card-mid);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  color: var(--white);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-input:focus {
+  border-color: var(--blue-light);
+  box-shadow: 0 0 0 3px rgba(68,68,255,0.15);
+}
+.form-input.error { border-color: #FF4444; }
+.form-input::placeholder { color: var(--gray); }
+textarea.form-input { resize: vertical; min-height: 120px; }
+select.form-input { appearance: none; cursor: pointer; }
+.form-error {
+  font-size: 12px;
+  color: #FF6666;
+  margin-top: 6px;
+  display: none;
+}
+.form-error.show { display: block; }
+.form-success {
+  text-align: center;
+  padding: 32px;
+  display: none;
+}
+.form-success.show { display: block; }
+.form-success-icon { font-size: 48px; margin-bottom: 16px; }
+.form-success h4 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.form-success p { color: var(--gray); }
+.checkbox-group { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.checkbox-group input[type="checkbox"] { display: none; }
+.checkbox-custom {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 5px;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 1px;
+}
+.checkbox-group input:checked + .checkbox-custom {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.checkbox-custom::after {
+  content: '✓';
+  font-size: 12px;
+  color: transparent;
+  transition: color 0.2s;
+}
+.checkbox-group input:checked + .checkbox-custom::after { color: var(--white); }
+.checkbox-text { font-size: 13px; color: var(--gray-light); line-height: 1.5; }
+.char-count { text-align: right; font-size: 12px; color: var(--gray); margin-top: 4px; }
+
+/* ===== BLOG PAGE ===== */
+.blog-hero { padding: 140px 0 80px; }
+.blog-filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 48px;
+  align-items: center;
+}
+.blog-search {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--card-dark);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 12px 20px;
+  margin-left: auto;
+  min-width: 280px;
+}
+.blog-search input { background: none; border: none; color: var(--white); outline: none; font-size: 14px; width: 100%; }
+.blog-featured {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+.blog-featured-card {
+  background: var(--card-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.25s, transform 0.25s;
+}
+.blog-featured-card:hover { border-color: rgba(255,255,255,0.18); transform: translateY(-4px); }
+.blog-featured-img {
+  aspect-ratio: 16/9;
+  background: var(--card-mid);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 64px;
+}
+.blog-featured-body { padding: 32px; }
+.blog-featured-body h2 { font-size: 28px; font-weight: 700; margin: 12px 0; letter-spacing: -0.5px; line-height: 1.2; }
+.blog-featured-body p { color: var(--gray-light); font-size: 15px; line-height: 1.6; }
+.blog-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.blog-side-card {
+  background: var(--card-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  cursor: pointer;
+  display: flex; gap: 16px; align-items: flex-start;
+  transition: border-color 0.2s;
+}
+.blog-side-card:hover { border-color: rgba(255,255,255,0.2); }
+.blog-side-thumb {
+  width: 64px; height: 64px; border-radius: 10px;
+  background: var(--card-mid);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; flex-shrink: 0;
+}
+.blog-side-body h4 { font-size: 15px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+.blog-side-body p { font-size: 13px; color: var(--gray); }
+
+/* ===== FOOTER ===== */
+.footer {
+  background: var(--card-dark);
+  border-top: 1px solid var(--border);
+  padding: 80px 0 40px;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 48px;
+  margin-bottom: 60px;
+}
+.footer-brand p { color: var(--gray); font-size: 14px; line-height: 1.7; margin-top: 16px; }
+.footer-col h4 { font-size: 14px; font-weight: 700; margin-bottom: 20px; letter-spacing: 0.5px; }
+.footer-col ul { display: flex; flex-direction: column; gap: 12px; }
+.footer-col ul li a { font-size: 14px; color: var(--gray); transition: color 0.2s; }
+.footer-col ul li a:hover { color: var(--white); }
+.footer-bottom {
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 16px;
+}
+.footer-bottom p { font-size: 13px; color: var(--gray); }
+.footer-socials { display: flex; gap: 12px; }
+.social-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--card-mid);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  transition: background 0.2s, border-color 0.2s;
+  cursor: pointer;
+}
+.social-btn:hover { background: var(--blue); border-color: var(--blue); }
+
+/* ===== CTA SECTION ===== */
+.cta-section {
+  padding: 100px 0;
+}
+.cta-box {
+  background: var(--blue);
+  border-radius: var(--radius-lg);
+  padding: 80px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.cta-box::before {
+  content: '';
+  position: absolute;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(200,255,0,0.2) 0%, transparent 70%);
+  top: -100px; right: -100px;
+  pointer-events: none;
+}
+.cta-box h2 { margin-bottom: 20px; position: relative; }
+.cta-box p { max-width: 480px; margin: 0 auto 40px; color: rgba(255,255,255,0.8); position: relative; }
+.cta-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; position: relative; }
+
+/* ===== PAGE HEADER ===== */
+.page-hero {
+  padding: 140px 0 80px;
+  position: relative;
+}
+.page-hero-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 80% at 20% 50%, rgba(26,26,255,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ===== VACANCY PAGE ===== */
+.vacancy-hero { padding: 140px 0 60px; }
+.vacancies-list { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+.vacancies-count { font-size: 14px; color: var(--gray); margin-bottom: 24px; }
+.vacancy-card-wrapper { transition: opacity 0.3s; }
+.vacancy-card-wrapper.hidden { display: none; }
+
+/* ===== ANIMATIONS ===== */
+.fade-in {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.fade-in.visible { opacity: 1; transform: none; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+  .hero-content { grid-template-columns: 1fr; }
+  .hero-visual { display: none; }
+  .services-grid { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .contact-grid { grid-template-columns: 1fr; gap: 48px; }
+  .blog-featured { grid-template-columns: 1fr; }
+  .blog-side { display: grid; grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .section { padding: 72px 0; }
+  .display-xl { font-size: 40px; }
+  .display-lg { font-size: 28px; }
+  .services-grid { grid-template-columns: 1fr; }
+  .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+  .hamburger { display: flex; }
+  .vacancies-filters { gap: 8px; }
+  .filter-search { max-width: 100%; }
+  .vacancy-card { flex-direction: column; gap: 16px; }
+  .vacancy-actions { flex-direction: row; align-items: center; }
+  .form-row { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: 1fr; gap: 32px; }
+  .cta-box { padding: 48px 24px; }
+  .stats-row { gap: 32px; }
+  .blog-side { grid-template-columns: 1fr; }
+}
+
+/* ===== ACTIVE PAGE INDICATOR ===== */
+
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container">
+    <div class="navbar__inner">
+      <a href="index.html" class="logo">
+        <div class="logo-mark"><span>T</span></div>
+        TorqueIT
+      </a>
+      <div class="nav-links">
+        <a href="index.html" data-nav="index.html">Главная</a>
+        <a href="blog.html" data-nav="blog.html">Блог</a>
+        <a href="vacancies.html" data-nav="vacancies.html" class="active">Вакансии</a>
+        <a href="contact.html" data-nav="contact.html">Контакты</a>
+        <a href="contact.html" class="btn btn--primary btn--sm nav-cta">Обсудить проект</a>
+      </div>
+      <div class="hamburger" id="hamburger">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <button class="mobile-menu-close" id="mobileClose">✕</button>
+  <a href="index.html">Главная</a>
+  <a href="blog.html">Блог</a>
+  <a href="vacancies.html">Вакансии</a>
+  <a href="contact.html">Контакты</a>
+</div>
+
+<!-- HERO -->
+<section class="page-hero">
+  <div class="page-hero-bg"></div>
+  <div class="container">
+    <div class="fade-in" style="margin-bottom:16px">
+      <span class="badge badge--acid">💬 Свяжитесь с нами</span>
+    </div>
+    <h1 class="display-xl fade-in" style="margin-bottom:20px">
+      ДАВАЙТЕ<br><span class="accent">ПОГОВОРИМ</span>
+    </h1>
+    <p class="body-lg fade-in" style="max-width:520px">
+      Расскажите о вашем проекте — мы свяжемся в течение 24 часов и предложим оптимальный формат сотрудничества.
+    </p>
+  </div>
+</section>
+
+<!-- CONTACT GRID -->
+<section class="section--sm">
+  <div class="container">
+    <div class="contact-grid fade-in">
+
+      <!-- LEFT: INFO -->
+      <div class="contact-info">
+        <div class="label" style="margin-bottom:16px">Контакты</div>
+        <h2 class="display-md" style="margin-bottom:20px">Всегда на связи</h2>
+        <p class="body-md" style="margin-bottom:40px">Выберите удобный способ связи. Нет бота — только живые люди, которые помогут разобраться с вашим запросом.</p>
+
+        <div class="contact-links">
+          <a href="mailto:hello@torqueit.ru" class="contact-link-item">
+            <div class="contact-link-icon">✉️</div>
+            <div>
+              <div class="contact-link-label">Email для проектов</div>
+              <div class="contact-link-value">hello@torqueit.ru</div>
+            </div>
+          </a>
+          <a href="tel:+74951234567" class="contact-link-item">
+            <div class="contact-link-icon">📞</div>
+            <div>
+              <div class="contact-link-label">Телефон (Пн–Пт, 10–19 МСК)</div>
+              <div class="contact-link-value">+7 (495) 123-45-67</div>
+            </div>
+          </a>
+          <a href="https://t.me/torqueit" class="contact-link-item">
+            <div class="contact-link-icon">✈️</div>
+            <div>
+              <div class="contact-link-label">Telegram (отвечаем быстрее)</div>
+              <div class="contact-link-value">@torqueit</div>
+            </div>
+          </a>
+          <div class="contact-link-item">
+            <div class="contact-link-icon">📍</div>
+            <div>
+              <div class="contact-link-label">Офис</div>
+              <div class="contact-link-value">Москва, ул. Арбат 10, офис 301</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fade-in" style="border-radius: var(--radius); overflow:hidden; border:1px solid var(--border); margin-top:8px;">
+          <svg viewBox="0 0 600 320" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto; display:block;">
+  <defs>
+    <linearGradient id="bgmap" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1A1A3E"/>
+      <stop offset="100%" stop-color="#0A0A1A"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="320" fill="url(#bgmap)"/>
+  <g stroke="rgba(255,255,255,0.08)" stroke-width="2">
+    <line x1="0" y1="60" x2="600" y2="40"/>
+    <line x1="0" y1="140" x2="600" y2="160"/>
+    <line x1="0" y1="240" x2="600" y2="260"/>
+    <line x1="100" y1="0" x2="80" y2="320"/>
+    <line x1="260" y1="0" x2="280" y2="320"/>
+    <line x1="430" y1="0" x2="450" y2="320"/>
+  </g>
+  <g fill="#111130" opacity="0.7">
+    <rect x="120" y="70" width="120" height="60" rx="4"/>
+    <rect x="300" y="50" width="110" height="80" rx="4"/>
+    <rect x="120" y="160" width="120" height="60" rx="4"/>
+    <rect x="320" y="170" width="90" height="60" rx="4"/>
+  </g>
+  <g transform="translate(300,150)">
+    <circle r="34" fill="#1A1AFF" opacity="0.18"/>
+    <path d="M0 -52 C 22 -52 38 -36 38 -16 C 38 6 14 30 0 46 C -14 30 -38 6 -38 -16 C -38 -36 -22 -52 0 -52 Z" fill="#C8FF00"/>
+    <circle cx="0" cy="-16" r="12" fill="#0A0A1A"/>
+  </g>
+  <text x="300" y="290" text-anchor="middle" fill="#8888AA" font-family="'Space Mono', monospace" font-size="14">Москва, ул. Арбат 10</text>
+</svg>
+        </div>
+      </div>
+
+      <!-- RIGHT: FORM -->
+      <div>
+        <div class="form-card fade-in">
+          <h3>Написать нам</h3>
+          <p>Заполните форму — перезвоним или напишем в течение рабочего дня.</p>
+
+          <form id="contactForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="name">Имя *</label>
+                <input class="form-input" type="text" id="name" name="name" placeholder="Иван Иванов" required autocomplete="name">
+                <div class="form-error" id="error-name"></div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="phone">Телефон</label>
+                <input class="form-input" type="tel" id="phone" name="phone" placeholder="+7 (999) 000-00-00" autocomplete="tel">
+                <div class="form-error" id="error-phone"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="email">Email *</label>
+              <input class="form-input" type="email" id="email" name="email" placeholder="ivan@company.ru" required autocomplete="email">
+              <div class="form-error" id="error-email"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="company">Компания</label>
+              <input class="form-input" type="text" id="company" name="company" placeholder="Название вашей компании" autocomplete="organization">
+              <div class="form-error" id="error-company"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="service">Тип запроса</label>
+              <select class="form-input" id="service" name="service">
+                <option value="" disabled selected>Выберите тип</option>
+                <option value="web">Веб-разработка</option>
+                <option value="mobile">Мобильное приложение</option>
+                <option value="design">UI/UX Дизайн</option>
+                <option value="devops">DevOps & Инфраструктура</option>
+                <option value="ai">AI & Автоматизация</option>
+                <option value="audit">Технический аудит</option>
+                <option value="consulting">Консультация</option>
+                <option value="other">Другое</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="budget">Бюджет проекта</label>
+              <select class="form-input" id="budget" name="budget">
+                <option value="" disabled selected>Выберите диапазон</option>
+                <option value="lt500">до 500 000 ₽</option>
+                <option value="500-1m">500 000 — 1 000 000 ₽</option>
+                <option value="1m-3m">1 000 000 — 3 000 000 ₽</option>
+                <option value="gt3m">более 3 000 000 ₽</option>
+                <option value="discuss">Обсудим</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="message">Опишите проект *</label>
+              <textarea class="form-input" id="message" name="message" placeholder="Расскажите о вашей идее, задаче или проблеме, которую хотите решить..." required maxlength="1000"></textarea>
+              <div class="char-count">0 / 1000</div>
+              <div class="form-error" id="error-message"></div>
+            </div>
+
+            <!-- Form progress -->
+            <div style="margin-bottom:24px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span style="font-size:12px;color:var(--gray)">Заполнено</span>
+                <span style="font-size:12px;color:var(--gray)" id="formProgressLabel">0%</span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" id="formProgress" style="width:0%"></div></div>
+            </div>
+
+            <div class="form-group">
+              <label class="checkbox-group">
+                <input type="checkbox" name="agree" id="agree" required>
+                <span class="checkbox-custom"></span>
+                <span class="checkbox-text">Я согласен(а) на обработку персональных данных в соответствии с <a href="#" style="color:var(--acid);">Политикой конфиденциальности</a></span>
+              </label>
+              <div class="form-error" id="error-agree"></div>
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--lg" style="width:100%; justify-content:center;">
+              Отправить сообщение →
+            </button>
+          </form>
+
+          <!-- SUCCESS STATE -->
+          <div class="form-success" id="formSuccess">
+            <div class="form-success-icon">🎉</div>
+            <h4>Сообщение отправлено!</h4>
+            <p>Спасибо, мы получили ваш запрос и свяжемся с вами в течение рабочего дня.</p>
+            <button onclick="resetForm()" class="btn btn--outline" style="margin-top:24px;">Отправить ещё одно</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section">
+  <div class="container" style="max-width: 800px;">
+    <div class="section-header section-header--center fade-in">
+      <div class="label">Вопросы</div>
+      <h2 class="display-lg">Часто <span class="accent">спрашивают</span></h2>
+    </div>
+    <div class="faq-list fade-in">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Сколько времени занимает разработка проекта?
+          <span class="faq-icon">+</span>
+        </div>
+        <div class="faq-a">Сроки зависят от объёма и сложности проекта. MVP мобильного приложения — от 2 месяцев, полноценная веб-платформа — от 3 до 6 месяцев. После первичной консультации мы даём точную оценку сроков с разбивкой по спринтам.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Какой минимальный бюджет для старта проекта?
+          <span class="faq-icon">+</span>
+        </div>
+        <div class="faq-a">Минимальный проект в нашей студии начинается от 500 000 рублей. Это позволяет нам обеспечить должное качество: аналитику, дизайн, разработку и тестирование. Для небольших задач мы можем порекомендовать подходящих партнёров.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Работаете ли вы с зарубежными клиентами?
+          <span class="faq-icon">+</span>
+        </div>
+        <div class="faq-a">Да, мы работаем с клиентами из России, СНГ и Европы. Команда свободно общается на английском языке. Договор и оплата — в удобной для вас валюте и юрисдикции.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Как проходит процесс работы над проектом?
+          <span class="faq-icon">+</span>
+        </div>
+        <div class="faq-a">Работаем итеративно по Scrum: спринты по 2 недели с демо для клиента. Вы всегда видите прогресс и можете вносить правки. Используем Jira для трекинга задач и Figma для дизайна с открытым доступом для клиента.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          Что включает поддержка после запуска?
+          <span class="faq-icon">+</span>
+        </div>
+        <div class="faq-a">После запуска мы предлагаем SLA-договоры с временем реакции от 1 часа. Это включает мониторинг, устранение багов, обновление зависимостей и приоритетную поддержку разработки новых функций.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="../index.html" class="logo"><div class="logo-mark"><span>T</span></div>TorqueIT</a>
+        <p>Создаём цифровые продукты, которые работают на результат.</p>
+        <div class="footer-socials" style="margin-top:24px">
+          <div class="social-btn">🐦</div><div class="social-btn">💼</div><div class="social-btn">🐙</div>
+        </div>
+      </div>
+      <div class="footer-col"><h4>Компания</h4><ul>
+        <li><a href="../index.html">О нас</a></li><li><a href="blog.html">Блог</a></li>
+        <li><a href="vacancies.html">Вакансии</a></li><li><a href="contact.html">Контакты</a></li>
+      </ul></div>
+      <div class="footer-col"><h4>Услуги</h4><ul>
+        <li><a href="#">Веб-разработка</a></li><li><a href="#">Мобильные приложения</a></li>
+        <li><a href="#">UI/UX дизайн</a></li><li><a href="#">DevOps</a></li>
+      </ul></div>
+      <div class="footer-col"><h4>Контакты</h4><ul>
+        <li><a href="mailto:hello@torqueit.ru">hello@torqueit.ru</a></li>
+        <li><a href="tel:+74951234567">+7 (495) 123-45-67</a></li>
+        <li><a href="#">Москва, ул. Арбат 10</a></li>
+      </ul></div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 TorqueIT. Все права защищены.</p>
+    </div>
+  </div>
+</footer>
+
+
+<script>
+// FAQ toggle
+function toggleFaq(el) {
+  const item = el.parentElement;
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+  if (!wasOpen) item.classList.add('open');
+}
+
+// Form progress tracker
+const formFields = ['name', 'email', 'message'];
+function updateProgress() {
+  const form = document.getElementById('contactForm');
+  if (!form) return;
+  const inputs = form.querySelectorAll('.form-input');
+  let filled = 0;
+  inputs.forEach(i => { if (i.value.trim()) filled++; });
+  const pct = Math.round((filled / inputs.length) * 100);
+  const bar = document.getElementById('formProgress');
+  const label = document.getElementById('formProgressLabel');
+  if (bar) bar.style.width = pct + '%';
+  if (label) label.textContent = pct + '%';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.form-input').forEach(i => i.addEventListener('input', updateProgress));
+});
+
+// Reset form
+function resetForm() {
+  const form = document.getElementById('contactForm');
+  const success = document.getElementById('formSuccess');
+  if (form && success) {
+    form.reset();
+    form.style.display = '';
+    success.classList.remove('show');
+    updateProgress();
+    const submitBtn = form.querySelector('[type="submit"]');
+    if (submitBtn) { submitBtn.textContent = 'Отправить сообщение →'; submitBtn.disabled = false; }
+  }
+}
+</script>
+<script>
+// ===== NAVBAR SCROLL =====
+const navbar = document.querySelector('.navbar');
+if (navbar) {
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 40);
+  });
+}
+
+// ===== MOBILE MENU =====
+const hamburger = document.querySelector('.hamburger');
+const mobileMenu = document.querySelector('.mobile-menu');
+const mobileClose = document.querySelector('.mobile-menu-close');
+if (hamburger && mobileMenu) {
+  hamburger.addEventListener('click', () => mobileMenu.classList.add('open'));
+  mobileClose?.addEventListener('click', () => mobileMenu.classList.remove('open'));
+  mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+}
+
+// ===== FADE IN OBSERVER =====
+const fadeEls = document.querySelectorAll('.fade-in');
+if (fadeEls.length) {
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+  fadeEls.forEach(el => io.observe(el));
+}
+
+// ===== TICKER DUPLICATE =====
+const tickerInner = document.querySelector('.ticker-inner');
+if (tickerInner) {
+  tickerInner.innerHTML += tickerInner.innerHTML;
+}
+
+// ===== ACTIVE NAV =====
+function setActiveNav() {
+  const path = window.location.pathname.split('/').pop() || 'index.html';
+  document.querySelectorAll('.nav-links a[data-nav], .mobile-menu a[data-nav]').forEach(a => {
+    a.classList.toggle('active', a.getAttribute('data-nav') === path);
+  });
+}
+setActiveNav();
+
+// ===== COUNTER ANIMATION =====
+function animateCounter(el) {
+  const target = parseInt(el.dataset.target, 10);
+  const suffix = el.dataset.suffix || '';
+  const duration = 1500;
+  const start = performance.now();
+  function step(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const val = Math.floor(progress * target);
+    el.textContent = val + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+    else el.textContent = target + suffix;
+  }
+  requestAnimationFrame(step);
+}
+const counterEls = document.querySelectorAll('[data-target]');
+if (counterEls.length) {
+  const cio = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { animateCounter(e.target); cio.unobserve(e.target); }
+    });
+  }, { threshold: 0.5 });
+  counterEls.forEach(el => cio.observe(el));
+}
+
+// ===== VACANCY FILTER =====
+function initVacancyFilter() {
+  const filterBtns = document.querySelectorAll('.filter-btn[data-filter]');
+  const searchInput = document.querySelector('.filter-search input');
+  const vacancyCards = document.querySelectorAll('.vacancy-card-wrapper');
+  const countEl = document.querySelector('.vacancies-count');
+
+  if (!filterBtns.length && !searchInput) return;
+
+  let activeFilter = 'all';
+  let searchQuery = '';
+
+  function filterVacancies() {
+    let visible = 0;
+    vacancyCards.forEach(wrapper => {
+      const cat = wrapper.dataset.category || '';
+      const text = wrapper.textContent.toLowerCase();
+      const matchFilter = activeFilter === 'all' || cat === activeFilter;
+      const matchSearch = !searchQuery || text.includes(searchQuery.toLowerCase());
+      const show = matchFilter && matchSearch;
+      wrapper.classList.toggle('hidden', !show);
+      if (show) visible++;
+    });
+    if (countEl) countEl.textContent = `${visible} вакanci${visible === 1 ? 'я' : visible < 5 ? 'и' : 'й'} найдено`;
+    const noResults = document.querySelector('.no-results');
+    if (noResults) noResults.style.display = visible === 0 ? 'block' : 'none';
+  }
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      filterVacancies();
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value.trim();
+      filterVacancies();
+    });
+  }
+  filterVacancies();
+}
+initVacancyFilter();
+
+// ===== BLOG FILTER =====
+function initBlogFilter() {
+  const filterBtns = document.querySelectorAll('.filter-btn[data-blog-filter]');
+  const searchInput = document.querySelector('.blog-search input');
+  const blogCards = document.querySelectorAll('.blog-card-wrapper');
+
+  if (!filterBtns.length) return;
+
+  let activeFilter = 'all';
+  let searchQuery = '';
+
+  function filterBlog() {
+    blogCards.forEach(wrapper => {
+      const cat = wrapper.dataset.category || '';
+      const text = wrapper.textContent.toLowerCase();
+      const matchFilter = activeFilter === 'all' || cat === activeFilter;
+      const matchSearch = !searchQuery || text.includes(searchQuery.toLowerCase());
+      wrapper.classList.toggle('hidden', !(matchFilter && matchSearch));
+    });
+  }
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.blogFilter;
+      filterBlog();
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value.trim();
+      filterBlog();
+    });
+  }
+}
+initBlogFilter();
+
+// ===== CONTACT FORM VALIDATION =====
+function initContactForm() {
+  const form = document.getElementById('contactForm');
+  if (!form) return;
+
+  const successEl = document.getElementById('formSuccess');
+  const submitBtn = form.querySelector('[type="submit"]');
+
+  function validateField(input) {
+    const name = input.name;
+    const value = input.value.trim();
+    const errorEl = document.getElementById(`error-${name}`);
+    let errorMsg = '';
+
+    if (input.hasAttribute('required') && !value) {
+      errorMsg = 'Это поле обязательно для заполнения';
+    } else if (name === 'email' && value) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) errorMsg = 'Введите корректный email';
+    } else if (name === 'phone' && value) {
+      if (!/^[\+\d\s\(\)\-]{7,20}$/.test(value)) errorMsg = 'Введите корректный номер телефона';
+    } else if (name === 'name' && value) {
+      if (value.length < 2) errorMsg = 'Имя должно содержать минимум 2 символа';
+    } else if (name === 'message' && value) {
+      if (value.length < 10) errorMsg = 'Сообщение должно содержать минимум 10 символов';
+    }
+
+    input.classList.toggle('error', !!errorMsg);
+    if (errorEl) { errorEl.textContent = errorMsg; errorEl.classList.toggle('show', !!errorMsg); }
+    return !errorMsg;
+  }
+
+  form.querySelectorAll('.form-input').forEach(input => {
+    input.addEventListener('blur', () => validateField(input));
+    input.addEventListener('input', () => {
+      if (input.classList.contains('error')) validateField(input);
+    });
+  });
+
+  // Char counter for textarea
+  const textarea = form.querySelector('textarea');
+  const charCount = form.querySelector('.char-count');
+  if (textarea && charCount) {
+    textarea.addEventListener('input', () => {
+      charCount.textContent = `${textarea.value.length} / 1000`;
+    });
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inputs = form.querySelectorAll('.form-input[required]');
+    let valid = true;
+    inputs.forEach(input => { if (!validateField(input)) valid = false; });
+
+    const checkbox = form.querySelector('input[name="agree"]');
+    if (checkbox && !checkbox.checked) {
+      const errEl = document.getElementById('error-agree');
+      if (errEl) { errEl.textContent = 'Необходимо согласие на обработку данных'; errEl.classList.add('show'); }
+      valid = false;
+    }
+
+    if (!valid) return;
+
+    // Simulate send
+    submitBtn.textContent = 'Отправка...';
+    submitBtn.disabled = true;
+    setTimeout(() => {
+      form.style.display = 'none';
+      if (successEl) successEl.classList.add('show');
+    }, 1200);
+  });
+}
+initContactForm();
+
+</script>
+</body>
+</html>
